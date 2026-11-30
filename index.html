@@ -2007,10 +2007,14 @@ select.med-in { min-height:40px; }
    del owner), en rojo sin fondo y a 36px — único color fuera de la paleta,
    aprobado por el owner en la variante B. align-items:center en vez de
    baseline: un SVG no tiene línea base y se colgaría del borde inferior. */
-.pgo-b-rush { flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:4px 5px; white-space:nowrap; }
+.pgo-b-rush { flex-basis:100%; display:flex; flex-wrap:wrap; align-items:center; gap:4px 0; white-space:nowrap; }
 .pgo-b-rush-logo { height:36px; width:33px; flex:none; fill:#E5202A; }
-.pgo-b-rush-i { display:inline-flex; align-items:baseline; gap:4px; }
-.pgo-b-sep { font-size:10px; color:var(--text-tertiary); }
+.pgo-b-rush-logo + .pgo-b-srv { margin:0 4px 0 5px; }
+/* Columna por cajón: etiqueta arriba, cifra abajo; una línea fina las separa
+   (el mismo --border del panel, sin color nuevo). */
+.pgo-b-rush-i { display:inline-flex; flex-direction:column; align-items:center; gap:3px; padding:0 4px; }
+.pgo-b-rush-i + .pgo-b-rush-i { border-left:0.5px solid var(--border); }
+.pgo-b-rush-i .pgo-b-label { font-size:9px; letter-spacing:0.04em; }
 /* Estado vacío: sin contadores que proteger, el aviso y el botón comparten la
    línea — el botón vuelve a flex-basis:auto y se va a la derecha con el auto. */
 .pgo-banner.is-vacio .pgo-b-refresh { flex-basis:auto; margin-left:auto; }
@@ -12505,6 +12509,14 @@ function pgoBannerCounts(){
 // fecha a la que corresponde ("RUSH 29/10") — decisión del owner, 2026-10-29.
 // De noche el doc todavía es de hoy: el rush de mañana viaja en rdeM/outAtM
 // (las corridas de tarde-noche del sync) y se elige por la fecha `manana`.
+// CUADRA CON EL DESAYUNO (2026-11-30): el 30-11 el rush sumaba 28 y el banner
+// decía 39 — los que salen tarde sin exploración y las llegadas temprano no
+// tenían cajón. Ahora la población es LA MISMA del contador (presentes en la
+// ventana del desayuno) y cada persona cae en exactamente un cajón:
+// 6:30 · 7:30 · 8:30 · +9:30 · HOTEL AM · LLEGAN. "+9:30" junta a quien sale
+// después y a quien no sale en la mañana sin ser HOTEL AM. Quien sale ANTES de
+// las 6:30 va al primer cajón (también tiene que estar fuera antes de las
+// 7:30): un cajón propio no entraba en la línea a 375 px.
 const PGO_RUSH = [['06:30','07:30'], ['07:30','08:30'], ['08:30','09:30']];
 const PGO_RUSH_DESDE = '22:00';
 function pgoEsHotelAm(n){ return /^\s*hotel\s+am\s*$/i.test(n || ''); }
@@ -12524,28 +12536,39 @@ function pgoRushCounts(){
   const cual = pgoRushDia();
   if (!cual) return null;
   const dia = cual.dia;
+  const des = VJ_SERVICIOS.find(s => s.key === 'desayuno') || { from:'06:00', to:'09:30' };
+  const [va, vb] = [dia + 'T' + des.from, dia + 'T' + des.to];
   const n = PGO_RUSH.map(() => 0);
-  let hotel = 0, hayRde = false;
+  let tarde = 0, hotel = 0, llegan = 0, hayRde = false;
   vjAll().forEach(tr => {
-    const r = tr[cual.rde], out = tr[cual.out];
-    if (r) hayRde = true;
+    if (tr[cual.rde]) hayRde = true;
+    // De noche el checkout de mañana viaja en outAtM: se presenta con ESE
+    // outAt para que la regla de presencia sea la misma del contador.
+    const out = tr[cual.out];
+    if (!vjPresenteEntre(cual.rde === 'rde' ? tr : { in: tr.in, out: tr.out, inAt: tr.inAt, outAt: out }, va, vb)) return;
+    const r = tr[cual.rde];
     const horas = [];
     if (r && r.h && !pgoEsHotelAm(r.n)) horas.push(r.h);
     if (out && out.length > 10 && out.slice(0,10) === dia) horas.push(out.slice(11,16));
     const h = horas.sort()[0];
     const i = h ? PGO_RUSH.findIndex(([a, b], j) => (j === 0 ? h >= a : h > a) && h <= b) : -1;
-    if (i >= 0) n[i]++;
-    // Se queda en la mañana, salvo que ya se haya ido antes del primer rango.
-    else if (r && pgoEsHotelAm(r.n) && !(h && h < PGO_RUSH[0][0])) hotel++;
+    if (i >= 0 || (h && h < PGO_RUSH[0][0])) n[Math.max(i, 0)]++;
+    else if (r && pgoEsHotelAm(r.n)) hotel++;
+    else if (!h && !r && tr.in === dia) llegan++;
+    else tarde++;
+  });
+  // Las llegadas de MAÑANA no están en el roster de esta noche: viajan en
+  // `llegadas`, con la hora de check-in. Desayunan las que entran a tiempo.
+  if (cual.rde === 'rdeM') ((VIAJEROS_DATA && VIAJEROS_DATA.llegadas) || []).forEach(ll => {
+    if (ll.inAt && ll.inAt.slice(0,10) === dia && ll.inAt <= vb) llegan++;
   });
   // Sin RDE en el doc (el sync no lo pudo leer) no hay rush que mostrar: un
   // "0 · 0 · 0" se leería como una mañana tranquila.
-  return hayRde ? { n, hotel, dia } : null;
+  return hayRde ? { n, tarde, hotel, llegan, dia } : null;
 }
 function pgoRushHtml(){
   const r = pgoRushCounts();
   if (!r) return '';
-  const sep = '<span class="pgo-b-sep">·</span>';
   // Logo RUSH: rayo arriba a la derecha (sobre "SH") y abajo a la izquierda
   // (bajo "RU"). textLength fija el ancho del texto, así mide igual con
   // Helvetica Neue (iOS) que con Arial.
@@ -12553,11 +12576,13 @@ function pgoRushHtml(){
     `<path d="M522,60 L340,188 L415,188 L350,236 L500,172 L425,172 Z"/>` +
     `<path d="M180,400 L278,400 L242,448 L305,448 L128,568 L196,470 Z"/>` +
     `<text x="95" y="385" textLength="460" lengthAdjust="spacingAndGlyphs" font-family="'Helvetica Neue',Arial,sans-serif" font-weight="700" font-style="italic" font-size="183">RUSH</text></svg>`;
+  // Etiqueta ARRIBA y cifra abajo, en el alto que ya ocupa el logo: entran los
+  // seis cajones en una sola línea a 375 px (la fila de antes ya se partía).
+  // El ancho lo fijan las etiquetas, no las cifras.
+  const it = (l, v) => `<span class="pgo-b-rush-i"><span class="pgo-b-label">${l}</span><span class="pgo-b-num">${v}</span></span>`;
   return `<div class="pgo-b-rush">${logo}<span class="pgo-b-srv">${r.dia.slice(8,10)}/${r.dia.slice(5,7)}</span>` +
-    PGO_RUSH.map(([a], i) =>
-      `<span class="pgo-b-rush-i"><span class="pgo-b-label">${a.replace(/^0/, '')}</span><span class="pgo-b-num">${r.n[i]}</span></span>`
-    ).join(sep) + sep +
-    `<span class="pgo-b-rush-i"><span class="pgo-b-label">HOTEL AM</span><span class="pgo-b-num">${r.hotel}</span></span></div>`;
+    PGO_RUSH.map(([a], i) => it(a.replace(/^0/, ''), r.n[i])).join('') +
+    it('+9:30', r.tarde) + it('HOTEL AM', r.hotel) + it('LLEGAN', r.llegan) + '</div>';
 }
 // El banner no tiene tick propio: con la app abierta a las 22:00 (o al cerrar
 // el desayuno) se repinta sólo cuando cambia QUÉ rush corresponde, no cada

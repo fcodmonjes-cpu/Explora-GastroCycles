@@ -3989,6 +3989,13 @@ def main():
         # Aparte de `habs`: sólo los lee el rotulador (y la purga de fotos).
         en_casa = {t.get("pid") for hab in doc["habs"].values() for t in hab}
         llegadas = [x for x in (llegadas or []) if x["pid"] not in en_casa]
+        # Hora REAL de llegada (reportInOut de mañana, por hab): el rush
+        # nocturno cuenta como LLEGAN a los que entran a tiempo para desayunar.
+        hm = (manana or {}).get("horas") or {}
+        for x in llegadas:
+            ia = (hm.get(x.get("hab")) or {}).get("inAt") or ""
+            if ia[:10] == x.get("in") and len(ia) > 10:
+                x["inAt"] = ia
         if llegadas:
             doc["llegadas"] = llegadas
     else:

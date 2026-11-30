@@ -1391,6 +1391,19 @@ hoy. Ese día se compara con `date` (usa `rde`/`outAt`) o con `manana` (usa
 `rdeM`/`outAtM`). No se agregó ninguna corrida: el rush nocturno se refresca
 con las de 20 y 22 h, y desde las 6 h la corrida del día pasa a `rde`.
 
+**El rush cuadra con el desayuno (2026-11-30).** El 30-11 el rush sumaba 28 y
+el banner decía 39 desayunos. Faltaban 6 con checkout 10:00 sin exploración
+(el RDE sólo trae a los que salen) y 5 llegadas temprano. Ahora
+`pgoRushCounts` usa la **misma población** que el contador: presentes en la
+ventana del desayuno (`vjPresenteEntre`; de noche, con `outAtM`). Cada persona
+cae en un solo cajón: 6:30 (incluye a los que salen antes de las 6:30) · 7:30
+· 8:30 · **+9:30** (salen después, o no salen sin ser HOTEL AM) · HOTEL AM ·
+**LLEGAN** (llegan hoy sin fila RDE; de noche, `llegadas` con `inAt` ≤ 09:30,
+que el sync toma del `reportInOut` de mañana). La línea es una fila de columnas
+(etiqueta arriba, cifra abajo, línea fina entre columnas) en el alto del logo:
+entra en una línea a 375 px. El sync además cruza por nombre las filas del RDE
+sin hab ("N/A") y loguea quién desayuna sin fila RDE.
+
 **Logo RUSH (2026-11-01).** El rótulo del renglón ya no es la palabra "rush" en
 10px: es un logo SVG inline (RUSH en itálica con dos rayos, 36px de alto) en
 rojo `#E5202A` sin fondo, el único color fuera de la paleta — lo eligió el owner
