@@ -461,6 +461,31 @@ def build_doc(rows, date_str, source, horas=None, totales=None, comedor=None, cu
         if out_d and out_d == man.get("date") and hm.get("outAt"):
             traveler["outAtM"] = hm["outAt"]
         habs.setdefault(hab, []).append(traveler)
+    # Filas del RDE SIN habitación ("N/A"): el cruce por hab no las puede ver.
+    # Se cruzan por nombre en todo el roster, y sólo si calzan con UNA persona
+    # que todavía no tenga fila — dos "Maria" no se adivinan.
+    todos = [tr for l in habs.values() for tr in l]
+    for campo, filas in (("rde", rde), ("rdeM", man.get("rde"))):
+        for h, l in (filas or {}).items():
+            if re.fullmatch(r"\d+", str(h)):
+                continue
+            for pre, d in l:
+                if id(d) in rde_ok or not pre:
+                    continue
+                cands = [tr for tr in todos if campo not in tr and
+                         (norm_key(tr["nombre"]) == pre or norm_key(tr["nombre"]).startswith(pre + " "))]
+                if len(cands) == 1:
+                    cands[0][campo] = d
+                    rde_ok.add(id(d))
+    if rde:
+        # Los que desayunan sin fila en el RDE no salen en la mañana: el rush
+        # los cuenta aparte. Hab + hora de checkout, para cuadrar a mano.
+        sin = [tr for tr in todos if "rde" not in tr and tr.get("in") != date_str]
+        if sin:
+            print(f"[sync-viajeros] RDE {date_str}: {len(sin)} en el lodge sin fila RDE — "
+                  + ", ".join(sorted(f"hab {tr['id'][1:].split('-')[0]}"
+                                     + (f" sale {tr['outAt'][11:16]}" if tr.get("outAt") else "")
+                                     for tr in sin)))
     for dia, filas in ((date_str, rde), (man.get("date"), man.get("rde"))):
         sueltas = [(h, d) for h, l in (filas or {}).items() for _, d in l if id(d) not in rde_ok]
         if sueltas:
@@ -3969,6 +3994,13 @@ def main():
         # Aparte de `habs`: sólo los lee el rotulador (y la purga de fotos).
         en_casa = {t.get("pid") for hab in doc["habs"].values() for t in hab}
         llegadas = [x for x in (llegadas or []) if x["pid"] not in en_casa]
+        # Hora REAL de llegada (reportInOut de mañana, por hab): el rush
+        # nocturno cuenta como LLEGAN a los que entran a tiempo para desayunar.
+        hm = (manana or {}).get("horas") or {}
+        for x in llegadas:
+            ia = (hm.get(x.get("hab")) or {}).get("inAt") or ""
+            if ia[:10] == x.get("in") and len(ia) > 10:
+                x["inAt"] = ia
         if llegadas:
             doc["llegadas"] = llegadas
     else:
