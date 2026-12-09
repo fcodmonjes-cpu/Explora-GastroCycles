@@ -1057,6 +1057,32 @@ la tira habría costado la memoria muscular del equipo. Una barra inferior fija
 quedó evaluada y diferida: choca con la bandeja del Comande, el editor de la
 carta y los visores.
 
+**Capa navideña (2026-12).** Una capa de temporada que se enciende y apaga
+sola por fecha (1 dic → 6 ene, día operativo con corte a las 04:00). El script
+inline de al lado del telón pone `html.navidad` y `window.ATA_NAVIDAD`; con
+`?navidad=1` o `?navidad=0` se fuerza para QA. Todo es CSS bajo `html.navidad`,
+salvo la nieve, el trineo y el saludo, que ese mismo script agrega al telón y
+al `<body>` sólo en temporada. Fuera de temporada el DOM queda igual que antes.
+- **Estrella**: `::after` de `.marca-oo`, donde engranan las O. Como es de la
+  marca, sale en el header, el telón y el gate, y viaja en `telonVuelo`.
+- **Telón completo**: un trineo baja en curva, recorre la regla dibujándola y
+  a su paso dispara las animaciones de siempre con otros tiempos (ATA se
+  entinta, sale la T, arrancan los engranajes, salen las LS). Sube, suelta la
+  estrella y sale "Felices fiestas". La regla nace del ancho de la marca y se
+  asienta en sus 96 px. El trineo vive dentro de `.marca` y su avance es un
+  `translateX` en % del ancho de la marca, así que sigue a la marca aunque
+  cambien las métricas de la fuente. `MIN_MS` sube a 2,05 s, sólo en la
+  primera apertura del día. En el telón corto sólo aparece la estrella; con
+  movimiento reducido no hay nieve ni trineo.
+- **Nieve** (telón y franja del header, se funde antes del panel Hoy) y
+  **guirnalda** colgando del borde del panel Hoy. La guirnalda es un SVG con
+  SMIL de fondo en `.hoy::before`, que sobrevive a los repintados del panel
+  sin tocar su markup. Todo es absoluto con `pointer-events:none`, así que la
+  capa no mueve ni tapa controles. Sin color ni fuente nuevos.
+- El diseño (canvas con el telón en bucle, el landing y la coreografía) se
+  hizo antes de implementar. El saludo va sólo en español: el idioma no se
+  persiste y el telón pinta antes de que exista `t()`.
+
 ---
 
 ### 3.10 Menús imprimibles (`menus.html`, 2026-11)
