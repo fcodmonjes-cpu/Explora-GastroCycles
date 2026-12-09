@@ -2412,6 +2412,69 @@ body.telon-vuela #app-title .marca { opacity:0; transition:none; }
   #gate-curtain .gate-dot, #gate-curtain .gate-key { transition:none; }
 }
 
+/* ── Navidad (2026-12) ─────────────────────────────────────────────────────
+   Capa de temporada: html.navidad la pone el script de al lado del telón,
+   por fecha (1 dic → 6 ene, día operativo con corte a las 04:00; ?navidad=1|0
+   la fuerza para QA). Se enciende y se apaga sola, sin deploy.
+   Cero color o fuente nuevos: sienna #c75c2a, gold #c07d2a, texto #f0eeea.
+   Nada de esto ocupa lugar ni recibe toques (absolutos, pointer-events:none):
+   la capa no mueve ningún control.
+   - Estrella: ::after de .marca-oo, donde engranan las O. Al ser de la marca
+     sale en el header, el telón y el gate, y vuela con la marca (telonVuelo).
+   - Telón completo: un trineo baja en curva, recorre la regla dorada
+     dibujándola, y a su paso ATA se entinta, la T sale, los engranajes
+     arrancan y salen las LS (las mismas animaciones de siempre, con otros
+     tiempos); sube y suelta la estrella. La regla nace del ancho de la marca
+     y se asienta en sus 96 px de siempre. Telón corto: sólo la estrella.
+   - Nieve: copos en el telón y en la franja del header (se funde antes del
+     panel Hoy). Guirnalda: cuelga del borde del panel Hoy (SVG con SMIL de
+     fondo: sobrevive a los repintados del panel sin tocar su markup). */
+html.navidad .marca-oo { position:relative; }
+html.navidad .marca-oo::after { content:''; position:absolute; left:50%; top:-0.62em; width:0.42em; height:0.42em; margin-left:-0.21em; background:#c07d2a; pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z'/%3E%3C/svg%3E") center/contain no-repeat;
+  animation:naviTitila 2.6s ease-in-out infinite; }
+@keyframes naviTitila { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+.trineo, .navi-nieve, .intro-saludo { display:none; }
+html.navidad .navi-nieve { display:block; position:absolute; left:0; right:0; top:0; height:100%; overflow:hidden; pointer-events:none; }
+html.navidad #intro-curtain .navi-nieve { z-index:-1; transition:opacity .55s ease .2s; }
+html.navidad #intro-curtain.telon-sale .navi-nieve { opacity:0; }
+html.navidad .navi-nieve-h { height:240px; z-index:1; -webkit-mask-image:linear-gradient(#000 55%, transparent); mask-image:linear-gradient(#000 55%, transparent); }
+.navi-nieve i { position:absolute; top:0; border-radius:50%; background:#f0eeea; animation:naviNieve linear infinite; }
+.navi-nieve-h i { animation-name:naviNieveH; }
+@keyframes naviNieve  { from { transform:translate(0,-12px); } to { transform:translate(var(--dx,0px),105vh); } }
+@keyframes naviNieveH { from { transform:translate(0,-10px); } to { transform:translate(var(--dx,0px),250px); } }
+.navi-nieve svg { position:absolute; left:0; bottom:0; width:100%; height:120px; }
+html.navidad .intro-saludo { display:block; position:absolute; left:0; right:0; top:calc(50% + 60px); text-align:center; font-family:'Courier Prime','Courier New',monospace; font-size:10px; letter-spacing:0.24em; text-transform:uppercase; color:#c07d2a; }
+html.navidad #intro-curtain.con-aviso .intro-saludo { display:none; }
+html.navidad .hoy { position:relative; }
+html.navidad .hoy::before { content:''; position:absolute; left:8px; right:8px; top:-7px; height:24px; pointer-events:none; background-size:88px 24px; background-repeat:round no-repeat;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='24'%3E%3Cpath d='M0 4Q44 20 88 4' fill='none' stroke='rgba(240,238,234,0.24)' stroke-width='0.8'/%3E%3Cg%3E%3Ccircle cx='22' cy='10' r='5' fill='rgb(192,125,42)' opacity='0.16'/%3E%3Ccircle cx='22' cy='10' r='2.1' fill='rgb(192,125,42)'/%3E%3Canimate attributeName='opacity' values='0.95;0.35;0.95' dur='3.2s' repeatCount='indefinite'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='44' cy='12' r='5' fill='rgb(240,238,234)' opacity='0.16'/%3E%3Ccircle cx='44' cy='12' r='2.1' fill='rgb(240,238,234)'/%3E%3Canimate attributeName='opacity' values='0.95;0.35;0.95' dur='3.2s' begin='-1.1s' repeatCount='indefinite'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='66' cy='10' r='5' fill='rgb(199,92,42)' opacity='0.16'/%3E%3Ccircle cx='66' cy='10' r='2.1' fill='rgb(199,92,42)'/%3E%3Canimate attributeName='opacity' values='0.95;0.35;0.95' dur='3.2s' begin='-2.2s' repeatCount='indefinite'/%3E%3C/g%3E%3C/svg%3E"); }
+@media (prefers-reduced-motion: no-preference) {
+  html.navidad #intro-curtain:not(.corto) .marca { position:relative; }
+  html.navidad #intro-curtain:not(.corto) .trineo { display:block; position:absolute; left:0; top:100%; width:100%; height:0; pointer-events:none; animation:naviTrineoX 1.5s both; }
+  html.navidad #intro-curtain:not(.corto) .trineo-y { position:absolute; left:0; top:0; animation:naviTrineoY 1.5s both; }
+  html.navidad #intro-curtain:not(.corto) .trineo svg { position:absolute; left:-22px; top:-22px; width:44px; height:22px; overflow:visible; fill:none; stroke:#c07d2a; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+  html.navidad #intro-curtain:not(.corto) .marca-ata { animation:telonTinta .3s linear .47s both; }
+  html.navidad #intro-curtain:not(.corto) .tl-t  { animation:telonT  .5s cubic-bezier(0.2,0.7,0.2,1) .74s both; }
+  html.navidad #intro-curtain:not(.corto) .tl-ls { animation:telonLS .55s cubic-bezier(0.2,0.7,0.2,1) .9s both; }
+  html.navidad #intro-curtain:not(.corto) .marca-gear.g1 { animation:telonArranqueH 1.25s linear .8s both, marcaGiroH 7s linear 2.05s infinite; }
+  html.navidad #intro-curtain:not(.corto) .marca-gear.g2 { animation:telonArranqueA 1.25s linear .8s both, marcaGiroA 7s linear 2.05s infinite; }
+  html.navidad #intro-curtain:not(.corto) .intro-rule { width:216px; transform:scaleX(0); transform-origin:0 50%; animation:naviRegla 1.3s linear .45s both; }
+  html.navidad #intro-curtain:not(.corto) .intro-tagline { animation:telonFrase .5s ease 1.45s both; }
+  html.navidad #intro-curtain:not(.corto) .intro-saludo { animation:telonFrase .5s ease 1.6s both; }
+  html.navidad #intro-curtain:not(.corto) .marca-oo::after { animation:naviEstrella .5s cubic-bezier(.5,0,.2,1) 1.3s both, naviTitila 2.6s ease-in-out 1.8s infinite; }
+}
+@keyframes naviTrineoX { 0% { transform:translateX(-120%); opacity:0; animation-timing-function:cubic-bezier(.2,.6,.4,1); } 8% { opacity:1; } 30% { transform:translateX(-5%); animation-timing-function:linear; } 73.3% { transform:translateX(105%); animation-timing-function:cubic-bezier(.4,0,.8,.6); } 95% { opacity:1; } 100% { transform:translateX(165%); opacity:0; } }
+@keyframes naviTrineoY { 0% { transform:translateY(-200px) rotate(16deg); animation-timing-function:cubic-bezier(.3,0,.3,1); } 30%, 73.3% { transform:translateY(var(--trineo-y,17px)) rotate(0deg); animation-timing-function:cubic-bezier(.5,0,.9,.5); } 100% { transform:translateY(-190px) rotate(-22deg); } }
+@keyframes naviRegla { 0% { transform:scaleX(0); } 50% { transform:scaleX(1); } 65% { transform:scaleX(1); animation-timing-function:cubic-bezier(.6,0,.2,1); } 100% { transform:translateX(60px) scaleX(.4444); } }
+@keyframes naviEstrella { from { opacity:0; transform:translate(4em,-2.5em) scale(.4); } 75% { opacity:1; transform:translate(0,0) scale(1.35); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) {
+  .navi-nieve i { display:none; }
+  html.navidad .marca-oo::after { animation:none; }
+  html.navidad .hoy::before { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='24'%3E%3Cpath d='M0 4Q44 20 88 4' fill='none' stroke='rgba(240,238,234,0.24)' stroke-width='0.8'/%3E%3Ccircle cx='22' cy='10' r='2.1' fill='rgb(192,125,42)'/%3E%3Ccircle cx='44' cy='12' r='2.1' fill='rgb(240,238,234)'/%3E%3Ccircle cx='66' cy='10' r='2.1' fill='rgb(199,92,42)'/%3E%3C/svg%3E"); }
+}
+
 /* ── Gate de entrada (clave del salón) ────────────────────────────────────
    La puerta de ADELANTE (§4.3/§9): cuatro dígitos, una sola vez por
    dispositivo. Vive por ENCIMA del telón de intro (9990) porque el telón se
@@ -3464,6 +3527,46 @@ html.rc-visor-on, html.rc-visor-on body { overflow:hidden; }
      pintado, porque la coreografía es CSS y arranca sola: el script grande
      llega cientos de ms después. ATA_TELON_T0 es el cero de esa coreografía. -->
 <script>try{window.ATA_TELON_T0=performance.now();var d=new Date(Date.now()-144e5);window.ATA_TELON_DIA=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();if(localStorage.getItem('ata.telon.dia')===window.ATA_TELON_DIA)document.getElementById('intro-curtain').classList.add('corto')}catch(e){}</script>
+<!-- Navidad (2026-12): ver el bloque CSS "Navidad". Decide la temporada antes
+     del primer pintado (como el telón corto) y le suma al telón el trineo, la
+     nieve, el volcán y el saludo; la nieve del header espera al DOM. Fuera de
+     temporada no agrega nada. ATA_NAVIDAD lo lee el boot del telón (MIN_MS). -->
+<script>try{(function(){
+  var q = /[?&]navidad=([01])/.exec(location.search);
+  var d = new Date(Date.now() - 144e5), m = d.getMonth();
+  var on = q ? q[1] === '1' : (m === 11 || (m === 0 && d.getDate() <= 6));
+  if (!on) return;
+  window.ATA_NAVIDAD = true;
+  document.documentElement.classList.add('navidad');
+  function copos(n, dur, cls){
+    var h = '';
+    for (var i = 0; i < n; i++){
+      var s = 1.4 + Math.random() * 1.7, t = dur[0] + Math.random() * dur[1];
+      h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;width:' + s.toFixed(1) + 'px;height:' + s.toFixed(1) + 'px;opacity:' + (0.12 + Math.random() * 0.28).toFixed(2) + ';animation-duration:' + t.toFixed(1) + 's;animation-delay:-' + (Math.random() * t).toFixed(1) + 's;--dx:' + Math.round((Math.random() - 0.5) * 50) + 'px"></i>';
+    }
+    var el = document.createElement('div');
+    el.className = 'navi-nieve' + (cls ? ' ' + cls : '');
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = h;
+    return el;
+  }
+  var c = document.getElementById('intro-curtain');
+  if (c){
+    var nv = copos(16, [10, 9]);
+    // El Licancabur nevado, apenas más claro que el fondo, al pie del telón.
+    nv.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice"><path d="M0 120V72Q300 70 480 64Q520 60 545 46L605 4L619 0L633 5L695 44Q745 58 800 62Q950 68 1200 70V120Z" fill="rgba(255,255,255,0.025)"/><path d="M597 11L605 4L619 0L633 5L642 11L632 9L624 13L615 8L606 13Z" fill="#f0eeea" opacity="0.16"/></svg>');
+    c.insertBefore(nv, c.firstChild);
+    var mk = c.querySelector('.intro-mark .marca');
+    if (mk) mk.insertAdjacentHTML('beforeend', '<span class="trineo" aria-hidden="true"><span class="trineo-y"><svg viewBox="0 0 48 24"><path d="M2 23H40Q46 23 46 18Q46 15 43.5 15.5"/><path d="M10 23V18M31 23V18"/><path d="M5 4H8.5L12.5 11H38V12.5Q38 18 33 18H7Z"/><path d="M15 11Q15.5 5.5 20 5.5Q24.5 5.5 25 11M20 5.5V3.5" stroke="#c75c2a"/></svg></span></span>');
+    var sa = document.createElement('div');
+    sa.className = 'intro-saludo';
+    sa.textContent = 'Felices fiestas';
+    c.appendChild(sa);
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    document.body.insertBefore(copos(12, [7, 6], 'navi-nieve-h'), document.body.firstChild);
+  });
+})()}catch(e){}</script>
 <!-- Banda que protege la zona de la status bar del sistema (reloj, señal,
      batería) del contenido que scrollea por debajo. Vive acá, hermana de .app
      y no adentro, porque es chrome del viewport y no contenido de la app.
@@ -18197,8 +18300,10 @@ function cfMarkDone(id){
   // rige el mínimo del telón corto.
   const QUIETO = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const CORTO = curtain.classList.contains('corto') || QUIETO;
-  const MIN_MS = CORTO ? 900 : 1650;   // deja cerrar la entrada (corta ~0,9 s; completa ~1,65 s)
-  const MAX_MS = CORTO ? 2200 : 2700;  // red de seguridad: levanta aunque los datos no lleguen
+  // En Navidad el telón completo dura ~0,4 s más: el trineo pasa, suelta la
+  // estrella y el saludo sale a 1,6 s (sólo la primera apertura del día).
+  const MIN_MS = CORTO ? 900 : (window.ATA_NAVIDAD ? 2050 : 1650);   // deja cerrar la entrada (corta ~0,9 s; completa ~1,65 s)
+  const MAX_MS = CORTO ? 2200 : (window.ATA_NAVIDAD ? 2900 : 2700);  // red de seguridad: levanta aunque los datos no lleguen
   let lifted = false;
   function quitar(){ if (curtain.parentNode) curtain.parentNode.removeChild(curtain); }
   function lift(){
@@ -18243,7 +18348,7 @@ function cfMarkDone(id){
     m.style.transformOrigin = '50% 50%';
     m.animate([{ transform:'none' }, { transform:`translate(${dx}px,${dy}px) scale(${esc})` }],
               { duration:D, easing:'cubic-bezier(0.55,0,0.15,1)', fill:'forwards' });
-    curtain.querySelectorAll('.intro-rule, .intro-tagline, .intro-aviso').forEach(el => {
+    curtain.querySelectorAll('.intro-rule, .intro-tagline, .intro-aviso, .intro-saludo').forEach(el => {
       el.animate([{ opacity:getComputedStyle(el).opacity }, { opacity:0 }], { duration:220, easing:'ease', fill:'forwards' });
     });
     // Inercia: v0 crucero, v1 la del header; Δ y la curva salen de las dos
