@@ -900,8 +900,12 @@ def _pgo_set_destino(page, destino):
                 break
             page.wait_for_timeout(1000)
         if not info.get("ok"):
-            print("[sync-viajeros] Aviso: no encontré el menú de destinos.")
-            return False
+            # None ≠ False: sin menú es lo normal en una cuenta con UN solo
+            # hotel (PGO lo esconde). Quién es ese hotel lo confirma después
+            # _pgo_verificar_hotel; acá sólo se distingue del fallo.
+            print("[sync-viajeros] Sin menú de destinos (cuenta de un solo hotel, "
+                  "o la cabecera cambió).")
+            return None
         print(f"[sync-viajeros] Menú de destinos: {info['hits']} opciones "
               f"(clase '{info['menuCls']}', disparador '{info.get('trg')}').")
         if not info.get("opt"):
@@ -924,6 +928,73 @@ def _pgo_set_destino(page, destino):
     except Exception as e:
         print(f"[sync-viajeros] Aviso: no pude cambiar el destino ({e}).")
         return False
+
+
+def _pgo_verificar_hotel(page, date_str):
+    """Corta el sync si la cuenta de PGO no puede leer Atacama (PGO_HOTEL_ID).
+
+    Pasó el 2026-12-10: a la cuenta del sync le quitaron Atacama, la API
+    contestó PERMISSION_DENIED, el roster cayó al respaldo HTML y las páginas
+    mostraron el único hotel que le quedaba — Torres del Paine — que se
+    escribió en Firebase como si fuera Atacama. Datos válidos de OTRO lodge:
+    nada en la app lo delata. Mejor el último dato bueno (viejo, con su hora a
+    la vista) que un dato fresco de otro hotel.
+
+    Devuelve True si la API confirmó el acceso; False si no se pudo confirmar
+    (error no de permisos: red, sesión). Un permiso negado es SystemExit.
+    """
+    q = """query ($hotelId: ID!, $date: Date!) {
+             reportInOut(hotelId: $hotelId, date: $date) { cantTravellerTodayNight } }"""
+    try:
+        res = pgo_graphql(page, q, {"hotelId": str(PGO_HOTEL_ID), "date": date_str})
+    except Exception as e:
+        print(f"[sync-viajeros] Aviso: no pude confirmar el hotel ({type(e).__name__}: {e}).")
+        return False
+    errs = res.get("errors") or []
+    negado = [e for e in errs if isinstance(e, dict) and (
+        (e.get("extensions") or {}).get("code") == "PERMISSION_DENIED"
+        or e.get("code") == "PERMISSION_DENIED"
+        or "acceso" in str(e.get("message", "")).lower())]
+    if negado:
+        raise SystemExit(
+            f"[sync-viajeros] ⚠ PGO niega el acceso al hotel {PGO_HOTEL_ID} ({PGO_DESTINO}): "
+            f"“{negado[0].get('message')}”.\n"
+            "  No escribo nada: las páginas de PGO mostrarían otro lodge y se guardaría como\n"
+            "  si fuera este. Revisá qué hoteles tiene la cuenta del secret PGO_USER.")
+    if errs or "data" not in res:
+        print(f"[sync-viajeros] Aviso: no pude confirmar el hotel ({str(errs or res)[:200]}).")
+        return False
+    print(f"[sync-viajeros] Hotel {PGO_HOTEL_ID} ({PGO_DESTINO}): acceso confirmado.")
+    return True
+
+
+def _pgo_verificar_mismo_hotel(roster_api, geos):
+    """Corta si el Reporte Geos (HTML) es de otro hotel que el roster (API).
+
+    La API pide el hotel por id; las páginas muestran el destino activo de la
+    sesión. Si el cambio de destino falla en una cuenta con varios hoteles,
+    comedor, RDE y cumpleaños saldrían de otro lodge aunque el roster esté
+    bien. Si el Geos y el roster no comparten casi a nadie, no son el mismo
+    hotel.
+    """
+    if not roster_api or not geos:
+        return
+    api = {norm_key(fix_mojibake(r[1])) for r in roster_api if r[1]}
+    html = set()
+    for raw in geos:
+        n = (_remap(raw, PGO_GEOS_COLS).get("nombre") or "").strip()
+        if n:
+            html.add(norm_key(fix_mojibake(n)))
+    if not api or not html:
+        return
+    comun = len(api & html) / min(len(api), len(html))
+    print(f"[sync-viajeros] Geos ↔ roster: {len(api & html)} nombres en común "
+          f"({comun:.0%} de {min(len(api), len(html))}).")
+    if comun < 0.5:
+        raise SystemExit(
+            f"[sync-viajeros] ⚠ El Reporte Geos (HTML) y el roster de la API no comparten "
+            f"viajeros ({comun:.0%}): las páginas de PGO están mostrando OTRO hotel.\n"
+            "  No escribo nada. Revisá el cambio de destino (PGO_DESTINO) y la cuenta.")
 
 
 def _pgo_structure_report(page):
@@ -2895,7 +2966,9 @@ def pgo_fetch(date_str, dump=False, trace_net=False):
         # página del reporte — recién ahí está montada la cabecera con el menú
         # (justo después del login la SPA todavía no la dibujó).
         page.goto(PGO_BASE_URL + PGO_GEOS_PATH, wait_until="networkidle", timeout=60000)
-        _pgo_set_destino(page, PGO_DESTINO)
+        destino_ok = _pgo_set_destino(page, PGO_DESTINO)
+        # Antes de leer nada: ¿la cuenta puede ver Atacama? (ver la función)
+        hotel_ok = _pgo_verificar_hotel(page, date_str or datetime.date.today().isoformat())
 
         # 3) Reportes del día
         # El roster sale de la API desde el 2026-08-17: verificado contra el HTML
@@ -2915,6 +2988,14 @@ def pgo_fetch(date_str, dump=False, trace_net=False):
             print(f"[sync-viajeros] roster por API falló ({type(e).__name__}: {e}); "
                   "vuelvo al Reporte Geos por HTML.")
             roster_api, nacnames, crs = None, {}, {}
+            # El respaldo HTML lee el destino ACTIVO de la sesión, sin forma de
+            # cruzarlo contra la API. Sólo vale si el hotel quedó confirmado:
+            # acceso por API + (destino elegido, o cuenta de un solo hotel).
+            if not hotel_ok or destino_ok is False:
+                raise SystemExit(
+                    "[sync-viajeros] ⚠ Sin roster por API y sin confirmar que las páginas "
+                    f"muestren {PGO_DESTINO} (acceso={hotel_ok}, destino={destino_ok}).\n"
+                    "  No escribo nada: el respaldo HTML podría ser de otro lodge.")
         # Llegadas de MAÑANA para el rotulador de pasaportes (una consulta más,
         # la misma query). Si falla, el sync sigue: es un extra, no el roster.
         llegadas = []
@@ -2944,6 +3025,7 @@ def pgo_fetch(date_str, dump=False, trace_net=False):
                 print(f"[sync-viajeros] Aviso: sin exploraciones — no pude leer el "
                       f"Reporte Geos ({type(e).__name__}: {e})")
                 geos = []
+        _pgo_verificar_mismo_hotel(roster_api, geos)
         dietas = _pgo_read_report(page, PGO_DIETAS_PATH, fecha, "dietas" if dump else None)
         # Horas reales de movimiento por GraphQL (enfoque híbrido: el roster
         # sigue saliendo del HTML, que funciona; esto es lo nuevo). Si falla,
