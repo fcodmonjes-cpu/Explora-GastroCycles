@@ -1088,7 +1088,7 @@ al `<body>` sólo en temporada. Fuera de temporada el DOM queda igual que antes.
 ### 3.10 Menús imprimibles (`menus.html`, 2026-11)
 
 La segunda página del repo. Arma los menús impresos de la mesa (almuerzo,
-cena y postres en 4 días; bar, tragos, vinos incluidos y premium fijos; desayuno; masajes del spa) y los exporta a **PDF carta
+cena y postres en 4 días; bar, menú niños, tragos, vinos incluidos y premium fijos; desayuno; masajes del spa) y los exporta a **PDF carta
 horizontal con el mismo menú dos veces por cara**, igual que los originales de
 `FORMATO MENÚS`. Se abre desde la vista Menú (enlace discreto "Imprimir menús ↗"
 bajo Almuerzo/Cena/Bar, oculto en Estudio). Va en la misma ventana a propósito,
@@ -1170,6 +1170,23 @@ mezclaba Light y Medium) y los $1200 del Drenaje de 90 minutos en la copia
 derecha (la izquierda dice $200). El modelo de un vino es
 `{es: línea 1, en: línea 2, precio}`; el buscador de una casilla ofrece platos
 para platos y vinos para vinos (`catDe`).
+
+**Menú niños** (2026-12-21, tipo `ninos`, "Carta" de un solo día). Del impreso de
+la mesa (foto del owner, sin PDF de diseño): como el bar y los masajes, vive sólo
+en `BASE` y no sale de la app. Media carta como las demás, título a la izquierda
+en dos líneas (MENÚ NIÑOS en Medium / *KIDS MENU* en Light Italic) y **una línea
+por plato**: "Nombre / *Name*" + íconos, en dos tramos `nowrap` que sólo se parten
+en la barra (la pizza corta ahí, como el impreso). Cuatro grupos sin encabezado
+(los nombres Platos/Carnes/Acompañamientos/Postres sólo rotulan el editor),
+separados por un paso doble; un filete a mitad del hueco antes de los postres
+(`reglaN`, no `regla`: ese nombre ya lo usa la carta premium para su filete de
+arriba); la leyenda **dentro del flujo** (`leyFlujo`), pegada al último plato y
+sólo con los íconos usados, así baja con el contenido y `desborda()` no la toma
+por pie; y el gato (`assets/menus/ninos-gato.png`, recortado de la foto: tinta
+menos el fondo local del papel, umbral liso a 6x, motas fuera y la perspectiva
+vertical corregida). Medidas tomadas de la foto a 2,48 px/pt: paso 22,5 pt,
+platos a 10,05 pt (la línea de la pasta pomodoro mide 257 pt en las dos),
+título a 11,35. Los íconos van en el orden del impreso (gluten primero).
 
 **La carta viva** (2026-11-22, owner: "si cambio un plato de día en ATA Tools,
 quiero que se vea en la imprenta"). Cena, postres de cena, almuerzo y postres de
